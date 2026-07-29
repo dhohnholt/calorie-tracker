@@ -1,4 +1,4 @@
-import { formatFullDate } from "../dates";
+import { formatFullDate, shiftISODate, todayISO } from "../dates";
 import FoodItemRow from "./FoodItemRow";
 
 const MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack"];
@@ -9,7 +9,8 @@ const MEAL_LABELS = {
   snack: "Snacks",
 };
 
-export default function MealBreakdown({ date, entries, onUpdate, onDelete }) {
+export default function MealBreakdown({ date, entries, onSelectDate, onUpdate, onDelete }) {
+  const today = todayISO();
   const byMeal = MEAL_ORDER.map((meal) => ({
     meal,
     entries: entries.filter((e) => e.meal === meal),
@@ -22,9 +23,43 @@ export default function MealBreakdown({ date, entries, onUpdate, onDelete }) {
 
   return (
     <div className="card meal-breakdown">
-      <div className="card__header">
-        <h2>{formatFullDate(date)}</h2>
+      <div className="meal-breakdown__header">
+        <div>
+          <h2>Meals</h2>
+          <div className="meal-breakdown__date-label">{formatFullDate(date)}</div>
+        </div>
         <div className="meal-breakdown__total tabular">{Math.round(dayTotal)} kcal</div>
+      </div>
+
+      <div className="meal-breakdown__date-controls" aria-label="Choose a day to review and edit">
+        <button
+          type="button"
+          className="button-secondary meal-breakdown__day-button"
+          onClick={() => onSelectDate(shiftISODate(date, -1))}
+          aria-label="View previous day"
+        >
+          ‹ Previous
+        </button>
+        <label className="meal-breakdown__date-picker">
+          <span>Date</span>
+          <input
+            type="date"
+            value={date}
+            max={today}
+            onChange={(event) => {
+              if (event.target.value) onSelectDate(event.target.value);
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="button-secondary meal-breakdown__day-button"
+          onClick={() => onSelectDate(shiftISODate(date, 1))}
+          disabled={date >= today}
+          aria-label="View next day"
+        >
+          Next ›
+        </button>
       </div>
 
       {entries.length > 0 && (
@@ -35,7 +70,7 @@ export default function MealBreakdown({ date, entries, onUpdate, onDelete }) {
       )}
 
       {byMeal.length === 0 ? (
-        <div className="today-summary__empty">No food logged this day</div>
+        <div className="today-summary__empty">No meals logged for this day</div>
       ) : (
         byMeal.map(({ meal, entries: mealEntries }) => {
           const mealTotal = mealEntries.reduce((sum, e) => sum + e.calories, 0);

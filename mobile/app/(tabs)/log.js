@@ -31,6 +31,17 @@ import KeyboardDoneAccessory, { NUMERIC_KEYBOARD_ACCESSORY_ID } from "../../src/
 
 const MEAL_LABELS = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack" };
 
+function foodSourceLabel(food) {
+  if (food.dataType !== "Branded") return "USDA generic food";
+  return food.brandOwner ? `Packaged/prepared · ${food.brandOwner}` : "Packaged/prepared product";
+}
+
+function foodLogName(food) {
+  return food.dataType === "Branded" && food.brandOwner
+    ? `${food.description} — ${food.brandOwner}`
+    : food.description;
+}
+
 function dedupeByDescription(entries, limit = 8) {
   const seen = new Set();
   const out = [];
@@ -174,12 +185,13 @@ export default function LogScreen() {
           }
         : computed;
       const qtyLabel = servingsCount !== 1 ? `${amount}${unit} × ${servingsCount}` : `${amount}${unit}`;
+      const logName = foodLogName(selected);
       await api.createFoodEntry({
         date,
         meal,
-        description: `${selected.description} (${qtyLabel})`,
+        description: `${logName} (${qtyLabel})`,
         ...macros,
-        items: [{ name: selected.description, qty: qtyLabel, fdcId: selected.fdcId, calories: macros.calories }],
+        items: [{ name: logName, qty: qtyLabel, fdcId: selected.fdcId, calories: macros.calories }],
       });
       setSavedMessage(`Added ${macros.calories} kcal to ${MEAL_LABELS[meal]}`);
       setQuery("");
@@ -274,6 +286,7 @@ export default function LogScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>{selected.description}</Text>
+            <Text style={[styles.sourceLabel, { color: theme.textMuted }]}>{foodSourceLabel(selected)}</Text>
 
             <View style={styles.fieldRow}>
               <TextInput
@@ -495,9 +508,14 @@ export default function LogScreen() {
                   style={[styles.resultRow, { backgroundColor: theme.surface1, borderColor: theme.border }]}
                   onPress={() => handleSelect(item)}
                 >
-                  <Text style={[styles.resultDesc, { color: theme.textPrimary }]} numberOfLines={2}>
-                    {item.description}
-                  </Text>
+                  <View style={styles.resultCopy}>
+                    <Text style={[styles.resultDesc, { color: theme.textPrimary }]} numberOfLines={2}>
+                      {item.description}
+                    </Text>
+                    <Text style={[styles.sourceLabel, { color: theme.textMuted }]} numberOfLines={1}>
+                      {foodSourceLabel(item)}
+                    </Text>
+                  </View>
                   <Text style={[styles.resultCals, { color: theme.textMuted }]}>
                     {cals} kcal ({grams}g)
                   </Text>
@@ -549,6 +567,7 @@ const styles = StyleSheet.create({
   cardScroll: { borderWidth: 1, borderRadius: radii.lg },
   card: { padding: 16, gap: 10 },
   cardTitle: { fontSize: 16, fontWeight: "700" },
+  sourceLabel: { fontSize: 12 },
   fieldRow: { flexDirection: "row", gap: 10, alignItems: "center" },
   unitToggle: { flexDirection: "row", gap: 6 },
   unitOption: { borderWidth: 1, borderRadius: radii.sm, paddingHorizontal: 14, paddingVertical: 10 },
@@ -574,6 +593,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  resultDesc: { flex: 1, fontSize: 14 },
+  resultCopy: { flex: 1, gap: 2 },
+  resultDesc: { fontSize: 14 },
   resultCals: { fontSize: 13 },
 });

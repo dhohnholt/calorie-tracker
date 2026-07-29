@@ -2,6 +2,24 @@
 
 Notable changes to the calorie tracker, newest first. Dates reflect when the work was done, not version tags (this is a personal local project without formal releases).
 
+## [Unreleased]
+
+### Added
+- **Reusable My Food library on web**: the Log food card now has a third tab for account-specific saved foods. Search results, manual entries, and foods already in the meal log can be saved as reusable nutrition templates; every saved name, description, serving label, calorie, macro, fiber, sugar, and sodium value can be edited before logging, and templates can be updated or removed.
+
+### Fixed
+- **Dock launcher cleanup**: the macOS Calorie Tracker applet now owns the local dev server it starts and shuts down that full process tree when its browser tab closes or the applet quits, preventing orphaned Vite/Node instances.
+
+## 2026-07-24
+
+### Added
+- **Prior-day meal editing on web**: the Meals card now has explicit Previous/Next day controls and a date picker, so any earlier day's log can be opened directly and its existing edit buttons used without hunting for a bar in the calorie chart. Navigation is capped at today.
+- **Editable consumed grams on web**: searched food entries now expose an Amount (g) field in the meal editor. Changing it proportionally rescales calories and every stored nutrient; new logs retain their exact total grams, while older gram/ounce logs are recognized from their saved quantity labels.
+
+### Fixed
+- **Ambiguous USDA food-search results**: web and mobile now clearly label standardized USDA foods versus packaged/prepared branded products, show the manufacturer for branded matches, and retain that brand in newly logged descriptions. This prevents generic-looking product names such as Bruce Foods' added-fat/sugar “BAKED SWEET POTATOES” from being mistaken for a plain baked sweet potato.
+- **7-day trend tooltip contrast**: tooltip dates, labels, and calorie values now use the theme's high-contrast foreground color, keeping them readable against the dark-mode background.
+
 ## 2026-07-17
 
 ### Added

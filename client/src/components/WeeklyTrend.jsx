@@ -55,7 +55,10 @@ export default function WeeklyTrend({ data, goal, streak = 0, comparison }) {
               border: "1px solid var(--border)",
               borderRadius: 8,
               fontSize: 13,
+              color: "var(--text-primary)",
             }}
+            labelStyle={{ color: "var(--text-primary)" }}
+            itemStyle={{ color: "var(--text-primary)" }}
           />
           <ReferenceLine y={goal} stroke="var(--baseline)" strokeDasharray="4 4" />
           <Bar dataKey="calories" radius={[3, 3, 0, 0]} maxBarSize={22}>

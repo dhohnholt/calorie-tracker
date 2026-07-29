@@ -181,6 +181,82 @@ test("PUT /api/food-entries/:id rejects an update that would make the entry inva
   assert.match(body.error, /calories must be a nonnegative finite number/);
 });
 
+// --- My Food ----------------------------------------------------------------
+
+test("My Food supports create, edit, list, and delete with complete nutrition fields", async () => {
+  const created = await request(
+    "/api/my-foods",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        name: "Protein bar",
+        notes: "Chocolate peanut butter",
+        serving_label: "1 bar (60g)",
+        calories: 210,
+        protein_g: 20,
+        carbs_g: 23,
+        fat_g: 7,
+        fiber_g: 8,
+        sugar_g: 4,
+        sodium_mg: 180,
+      }),
+    },
+    defaultToken
+  );
+  assert.equal(created.status, 201);
+  assert.equal(created.body.profile_id, defaultProfileId);
+  assert.equal(created.body.sodium_mg, 180);
+
+  const updated = await request(
+    `/api/my-foods/${created.body.id}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ calories: 200, serving_label: "1 updated bar" }),
+    },
+    defaultToken
+  );
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.calories, 200);
+  assert.equal(updated.body.protein_g, 20);
+  assert.equal(updated.body.serving_label, "1 updated bar");
+
+  const listed = await request("/api/my-foods", {}, defaultToken);
+  assert.equal(listed.status, 200);
+  assert.ok(listed.body.some((food) => food.id === created.body.id));
+
+  const removed = await request(
+    `/api/my-foods/${created.body.id}`,
+    { method: "DELETE" },
+    defaultToken
+  );
+  assert.equal(removed.status, 204);
+});
+
+test("My Food validates nutrition and is isolated between accounts", async () => {
+  const invalid = await request(
+    "/api/my-foods",
+    {
+      method: "POST",
+      body: JSON.stringify({ name: "Impossible food", calories: -1 }),
+    },
+    defaultToken
+  );
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.body.error, /calories must be a nonnegative finite number/);
+
+  const { token: otherToken } = await signup("myfoodother", "password123", "My Food Other");
+  await request(
+    "/api/my-foods",
+    {
+      method: "POST",
+      body: JSON.stringify({ name: "Other account food", calories: 100 }),
+    },
+    otherToken
+  );
+  const ownFoods = await request("/api/my-foods", {}, defaultToken);
+  assert.equal(ownFoods.body.some((food) => food.name === "Other account food"), false);
+});
+
 // --- Weight entries ----------------------------------------------------------
 
 test("POST /api/weight-entries rejects a nonpositive weight with 400", async () => {

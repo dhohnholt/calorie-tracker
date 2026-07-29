@@ -9,8 +9,20 @@ import {
   multiplyMacros,
   unitConversionFactor,
 } from "../../../shared/nutritionScaling.js";
+import MyFoodsPanel from "./MyFoodsPanel";
 
 const RECENT_LIMIT = 8;
+
+function foodSourceLabel(food) {
+  if (food.dataType !== "Branded") return "USDA generic food";
+  return food.brandOwner ? `Packaged/prepared · ${food.brandOwner}` : "Packaged/prepared product";
+}
+
+function foodLogName(food) {
+  return food.dataType === "Branded" && food.brandOwner
+    ? `${food.description} — ${food.brandOwner}`
+    : food.description;
+}
 
 function dedupeByDescription(entries) {
   const seen = new Set();
@@ -62,6 +74,9 @@ export default function QuickAddFood({ onAdded }) {
 
   const [recentFoods, setRecentFoods] = useState([]);
   const [reAddingId, setReAddingId] = useState(null);
+  const [myFoodsRefreshKey, setMyFoodsRefreshKey] = useState(0);
+  const [savingToMyFoods, setSavingToMyFoods] = useState(false);
+  const [myFoodsMessage, setMyFoodsMessage] = useState(null);
 
   async function loadRecent() {
     try {
@@ -174,12 +189,20 @@ export default function QuickAddFood({ onAdded }) {
           }
         : computed;
       const qtyLabel = servings !== 1 ? `${amount}${unit} × ${servings}` : `${amount}${unit}`;
+      const totalGrams = grams * servings;
+      const logName = foodLogName(selected);
       await api.createFoodEntry({
         date,
         meal,
-        description: `${selected.description} (${qtyLabel})`,
+        description: `${logName} (${qtyLabel})`,
         ...macros,
-        items: [{ name: selected.description, qty: qtyLabel, fdcId: selected.fdcId, calories: macros.calories }],
+        items: [{
+          name: logName,
+          qty: qtyLabel,
+          grams: totalGrams,
+          fdcId: selected.fdcId,
+          calories: macros.calories,
+        }],
       });
       setQuery("");
       setResults(null);
@@ -191,6 +214,73 @@ export default function QuickAddFood({ onAdded }) {
       setError(err.message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  function selectedFoodPayload() {
+    const grams = toGrams(amount, unit, unitConversionFactor(unit, selected));
+    const computed = multiplyMacros(scaledMacros(selected, grams), servings);
+    const macros = adjusting
+      ? {
+          ...computed,
+          calories: Number(caloriesOverride) || 0,
+          protein_g: Number(proteinOverride) || 0,
+          carbs_g: Number(carbsOverride) || 0,
+          fat_g: Number(fatOverride) || 0,
+          fiber_g: Number(fiberOverride) || 0,
+        }
+      : computed;
+    const qtyLabel = servings !== 1 ? `${amount}${unit} × ${servings}` : `${amount}${unit}`;
+    return {
+      name: foodLogName(selected),
+      notes: null,
+      serving_label: qtyLabel,
+      ...macros,
+    };
+  }
+
+  async function saveSelectedToMyFoods() {
+    setSavingToMyFoods(true);
+    setError(null);
+    setMyFoodsMessage(null);
+    try {
+      await api.createMyFood(selectedFoodPayload());
+      setMyFoodsRefreshKey((key) => key + 1);
+      setMyFoodsMessage("Saved to My Food");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingToMyFoods(false);
+    }
+  }
+
+  async function saveManualToMyFoods() {
+    setManualError(null);
+    setMyFoodsMessage(null);
+    if (!manualTitle.trim()) {
+      setManualError("Enter a title first");
+      return;
+    }
+    if (!manualCalories || Number(manualCalories) <= 0) {
+      setManualError("Enter a calorie count first");
+      return;
+    }
+    setSavingToMyFoods(true);
+    try {
+      await api.createMyFood({
+        name: manualTitle.trim(),
+        notes: manualNotes.trim() || null,
+        serving_label: "1 serving",
+        calories: Number(manualCalories) || 0,
+        protein_g: Number(manualProtein) || 0,
+        fiber_g: Number(manualFiber) || 0,
+      });
+      setMyFoodsRefreshKey((key) => key + 1);
+      setMyFoodsMessage("Saved to My Food");
+    } catch (err) {
+      setManualError(err.message);
+    } finally {
+      setSavingToMyFoods(false);
     }
   }
 
@@ -258,6 +348,16 @@ export default function QuickAddFood({ onAdded }) {
           onClick={() => setMode("manual")}
         >
           Manual entry
+        </button>
+        <button
+          type="button"
+          className={mode === "my-food" ? "unit-toggle__option unit-toggle__option--active" : "unit-toggle__option"}
+          onClick={() => {
+            setMode("my-food");
+            setMyFoodsMessage(null);
+          }}
+        >
+          My Food
         </button>
       </div>
 
@@ -344,8 +444,17 @@ export default function QuickAddFood({ onAdded }) {
           ) : null}
 
           {manualError && <div className="quick-add__error">{manualError}</div>}
+          {myFoodsMessage && <div className="my-food__message">{myFoodsMessage}</div>}
 
           <div className="modal-actions">
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={saveManualToMyFoods}
+              disabled={savingToMyFoods}
+            >
+              {savingToMyFoods ? "Saving…" : "Save to My Food"}
+            </button>
             <button
               type="button"
               className="button-primary"
@@ -423,7 +532,10 @@ export default function QuickAddFood({ onAdded }) {
             return (
               <li key={food.fdcId}>
                 <button className="quick-add__result" onClick={() => handleSelect(food)}>
-                  <span className="quick-add__result-desc">{food.description}</span>
+                  <span className="quick-add__result-copy">
+                    <span className="quick-add__result-desc">{food.description}</span>
+                    <span className="quick-add__result-source">{foodSourceLabel(food)}</span>
+                  </span>
                   <span className="quick-add__result-cals tabular">
                     {cals} kcal ({grams}g)
                   </span>
@@ -437,6 +549,7 @@ export default function QuickAddFood({ onAdded }) {
       {selected && (
         <div className="quick-add__detail">
           <div className="quick-add__detail-desc">{selected.description}</div>
+          <div className="quick-add__detail-source">{foodSourceLabel(selected)}</div>
 
           <div className="quick-add__fields">
             <label>
@@ -594,6 +707,8 @@ export default function QuickAddFood({ onAdded }) {
             </div>
           )}
 
+          {myFoodsMessage && <div className="my-food__message">{myFoodsMessage}</div>}
+
           <div className="modal-actions">
             <button
               type="button"
@@ -604,6 +719,14 @@ export default function QuickAddFood({ onAdded }) {
             >
               Back
             </button>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={saveSelectedToMyFoods}
+              disabled={savingToMyFoods}
+            >
+              {savingToMyFoods ? "Saving…" : "Save to My Food"}
+            </button>
             <button type="button" className="button-primary" onClick={handleAdd} disabled={saving}>
               {saving ? "Adding…" : "Add to log"}
             </button>
@@ -611,6 +734,20 @@ export default function QuickAddFood({ onAdded }) {
         </div>
       )}
       </>
+      )}
+
+      {mode === "my-food" && (
+        <MyFoodsPanel
+          refreshKey={myFoodsRefreshKey}
+          meal={meal}
+          date={date}
+          onMealChange={setMeal}
+          onDateChange={setDate}
+          onAdded={(loggedDate) => {
+            onAdded(loggedDate);
+            loadRecent();
+          }}
+        />
       )}
     </div>
   );

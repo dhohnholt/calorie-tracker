@@ -256,6 +256,7 @@ export default function App() {
           <MealBreakdown
             date={selectedDate}
             entries={selectedDateEntries}
+            onSelectDate={setSelectedDate}
             onUpdate={handleUpdateFoodEntry}
             onDelete={handleDeleteFoodEntry}
           />
