@@ -14,6 +14,7 @@ import mealPlanRouter from "./routes/mealPlan.js";
 import recipesRouter from "./routes/recipes.js";
 import favoriteFoodsRouter from "./routes/favoriteFoods.js";
 import weeklyPlanRouter from "./routes/weeklyPlan.js";
+import myFoodsRouter from "./routes/myFoods.js";
 
 const app = express();
 app.use(cors());
@@ -33,6 +34,7 @@ app.use("/api/meal-plan", requireAuth, mealPlanRouter);
 app.use("/api/recipes", requireAuth, recipesRouter);
 app.use("/api/favorite-foods", requireAuth, favoriteFoodsRouter);
 app.use("/api/weekly-plan", requireAuth, weeklyPlanRouter);
+app.use("/api/my-foods", requireAuth, myFoodsRouter);
 
 export default app;
 

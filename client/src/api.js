@@ -71,6 +71,12 @@ export const api = {
     request("/favorite-foods", { method: "POST", body: JSON.stringify({ name, category }) }),
   deleteFavoriteFood: (id) => request(`/favorite-foods/${id}`, { method: "DELETE" }),
 
+  getMyFoods: () => request("/my-foods"),
+  createMyFood: (food) => request("/my-foods", { method: "POST", body: JSON.stringify(food) }),
+  updateMyFood: (id, food) =>
+    request(`/my-foods/${id}`, { method: "PUT", body: JSON.stringify(food) }),
+  deleteMyFood: (id) => request(`/my-foods/${id}`, { method: "DELETE" }),
+
   getWeeklyPlan: () => request("/weekly-plan"),
   saveWeeklyPlanDay: (day, plan) =>
     request(`/weekly-plan/${day}`, { method: "PUT", body: JSON.stringify(plan) }),

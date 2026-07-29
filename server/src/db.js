@@ -345,6 +345,26 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_sessions_profile ON sessions(profile_id);
+
+  CREATE TABLE IF NOT EXISTS my_foods (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    profile_id INTEGER NOT NULL REFERENCES profiles(id),
+    name TEXT NOT NULL COLLATE NOCASE,
+    notes TEXT,
+    serving_label TEXT NOT NULL DEFAULT '1 serving',
+    calories REAL NOT NULL DEFAULT 0,
+    protein_g REAL NOT NULL DEFAULT 0,
+    carbs_g REAL NOT NULL DEFAULT 0,
+    fat_g REAL NOT NULL DEFAULT 0,
+    fiber_g REAL NOT NULL DEFAULT 0,
+    sugar_g REAL NOT NULL DEFAULT 0,
+    sodium_mg REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(profile_id, name)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_my_foods_profile ON my_foods(profile_id);
 `);
 
 export function seedDefaultProfileSettings(profileId) {

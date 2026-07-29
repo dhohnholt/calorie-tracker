@@ -366,16 +366,88 @@
 }
 
 /* Meal breakdown */
+.meal-breakdown__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.meal-breakdown__header h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 3px;
+  color: var(--text-primary);
+}
+
+.meal-breakdown__date-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
 .meal-breakdown__total {
   font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
+.meal-breakdown__date-controls {
+  display: grid;
+  grid-template-columns: auto minmax(145px, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 12px;
+  background: var(--page-plane);
+  border: 1px solid var(--gridline);
+  border-radius: var(--radius-md);
+}
+
+.meal-breakdown__day-button {
+  white-space: nowrap;
+}
+
+.meal-breakdown__date-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.meal-breakdown__date-picker input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
 .meal-breakdown__day-macros {
   font-size: 13px;
   color: var(--text-secondary);
   margin-bottom: 4px;
+}
+
+@media (max-width: 460px) {
+  .meal-breakdown__date-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .meal-breakdown__date-picker {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .meal-breakdown__day-button {
+    width: 100%;
+  }
 }
 
 .meal-group {
@@ -528,6 +600,19 @@
 
 .food-item__edit-row input[type="date"] {
   width: 140px;
+}
+
+.food-item__edit-error,
+.food-item__edit-message {
+  font-size: 13px;
+}
+
+.food-item__edit-error {
+  color: var(--status-critical);
+}
+
+.food-item__edit-message {
+  color: var(--status-good);
 }
 
 /* Weight chart */
@@ -1005,12 +1090,24 @@
   background: var(--page-plane);
 }
 
-.quick-add__result-desc {
+.quick-add__result-copy {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quick-add__result-desc {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.quick-add__result-source,
+.quick-add__detail-source {
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .quick-add__result-cals {
@@ -1028,7 +1125,10 @@
 .quick-add__detail-desc {
   font-size: 15px;
   font-weight: 600;
-  margin-bottom: 12px;
+}
+
+.quick-add__detail-source {
+  margin: 3px 0 12px;
 }
 
 .quick-add__fields {
@@ -1124,6 +1224,40 @@
   font-size: 12px;
   color: var(--text-muted);
   margin-bottom: 8px;
+}
+
+.my-food__editor textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--page-plane);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font: inherit;
+  resize: vertical;
+}
+
+.my-food__wide {
+  flex: 1 1 100%;
+}
+
+.my-food__wide input {
+  width: 100%;
+}
+
+.my-food__message {
+  margin-top: 10px;
+  color: var(--status-good);
+  font-size: 13px;
+}
+
+.my-food__actions {
+  flex-wrap: wrap;
+}
+
+.my-food__remove {
+  color: var(--status-critical);
+  border-color: var(--status-critical);
 }
 
 /* Toast */
