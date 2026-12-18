@@ -5,6 +5,7 @@ Notable changes to the calorie tracker, newest first. Dates reflect when the wor
 ## [Unreleased]
 
 ### Added
+- Store workout sets, exercise weights, and training start dates per account with an authenticated workout history API.
 - **Reusable My Food library on web**: the Log food card now has a third tab for account-specific saved foods. Search results, manual entries, and foods already in the meal log can be saved as reusable nutrition templates; every saved name, description, serving label, calorie, macro, fiber, sugar, and sodium value can be edited before logging, and templates can be updated or removed.
 
 ### Fixed

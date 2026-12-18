@@ -397,3 +397,37 @@ test("recipes: shared library, personal collections and ratings, non-destructive
   const aStillHasIt = (await request("/api/recipes", {}, defaultToken)).body.find((r) => r.id === recipeId);
   assert.equal(aStillHasIt.inMyCollection, true);
 });
+
+test("workout history isolates profiles, dates, sets and weights", async () => {
+  const path = "/api/workouts";
+  const date = "2026-12-14";
+  const day = path + "?date=" + date;
+  const { token } = await signup("workout_test", "password123");
+  const write = change => request(path, {
+    method: "PATCH", body: JSON.stringify({ date, exercise: "row", ...change }),
+  }, token);
+  assert.equal((await request(day)).status, 401);
+  assert.equal((await request(path, {method:"PATCH"})).status, 401);
+  assert.equal((await request(path, {}, token)).status, 400);
+  for (const change of [{}, {set:0,done:true}, {set:17,done:false}, {weightLb:-1},
+    {weightLb:"5"}, {set:1,done:true,weightLb:2}, {date:"2026-02-31",weightLb:10},
+    {exercise:"",weightLb:1}, {set:1,done:1}]) {
+    assert.equal((await write(change)).status, 400);
+  }
+  assert.equal((await write({weightLb:17.5})).body.startDate, null);
+  await write({set:1,done:true});
+  await write({set:2,done:true,profileId:defaultProfileId});
+  await write({set:1,done:true});
+  assert.equal((await request(day, {}, token)).body.rows[0].completed, 3);
+  await write({set:1,done:false});
+  await write({date:"2026-12-17",set:1,done:true});
+  assert.deepEqual((await request(day, {}, token)).body, {
+    startDate:date, rows:[{date,exercise:"row",completed:2,weightLb:17.5}],
+  });
+  assert.deepEqual((await request(day, {}, defaultToken)).body, {startDate:null,rows:[]});
+  await write({weightLb:null});
+  await write({set:2,done:false});
+  const result = await request(path+"?date=2026-12-17", {}, token);
+  assert.equal(result.body.startDate,date);
+  assert.deepEqual(result.body.rows,[{date:"2026-12-17",exercise:"row",completed:1,weightLb:null}]);
+});
